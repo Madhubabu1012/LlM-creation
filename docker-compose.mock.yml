@@ -1,0 +1,12 @@
+services:
+  secure-local-llm:
+    build:
+      args:
+        INSTALL_LLAMA_CPP: "0"
+    environment:
+      BACKEND: mock
+      MODEL_MANIFEST: /config/models.mock.yaml
+      REQUIRE_MODEL_SHA256: "false"
+    volumes:
+      - ./config/models.mock.yaml:/config/models.mock.yaml:ro
+      - ./models:/models:ro

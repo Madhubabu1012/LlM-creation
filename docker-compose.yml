@@ -1,0 +1,44 @@
+services:
+  secure-local-llm:
+    build:
+      context: .
+      args:
+        INSTALL_LLAMA_CPP: "1"
+        # CPU-safe build. For NVIDIA/Metal/other acceleration, use a reviewed engine-specific build.
+        CMAKE_ARGS: "-DGGML_NATIVE=OFF"
+    image: secure-local-llm:0.1.0
+    container_name: secure-local-llm
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      API_KEY_FILE: /run/secrets/local_llm_api_key
+      BIND_HOST: 0.0.0.0
+      PORT: "8000"
+    secrets:
+      - local_llm_api_key
+    volumes:
+      - ./config/models.yaml:/config/models.yaml:ro
+      - ${MODEL_DIRECTORY:-./models}:/models:ro
+    ports:
+      # Safe default: not exposed to the LAN. Open WebUI should use the shared Docker network below.
+      - "127.0.0.1:8000:8000"
+    networks:
+      - local-ai
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: ${LLM_MEMORY_LIMIT:-8g}
+    cpus: ${LLM_CPU_LIMIT:-4.0}
+
+secrets:
+  local_llm_api_key:
+    file: ./secrets/api_key.txt
+
+networks:
+  local-ai:
+    name: local-ai
